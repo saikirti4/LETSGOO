@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: #667eea;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #5a67d8;
+    }
+    .message {
+      margin-top: 15px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .error {
+      color: red;
+    }
+    .success {
+      color: green;
+    }
+    .registrations {
+      margin-top: 25px;
+    }
+    .registration-card {
+      padding: 10px;
+      border: 1px solid #ddd;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎉 Event Registration</h1>
+
+    <form id="registrationForm">
+      <div class="form-group">
+        <label for="name">Full Name *</label>
+        <input type="text" id="name" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address *</label>
+        <input type="email" id="email" required />
+      </div>
+      <button type="submit" class="btn">Register</button>
+    </form>
+
+    <div id="message" class="message"></div>
+
+    <div class="registrations">
+      <h2>Registered Participants</h2>
+      <div id="registrationsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("registrationForm");
+    const message = document.getElementById("message");
+    const registrationsList = document.getElementById("registrationsList");
+
+    // Handle form submission
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      message.textContent = "";
+      
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      if (!name || !email) {
+        message.textContent = "❌ Please fill out all fields.";
+        message.className = "message error";
+        return;
+      }
+
+      try {
+        const res = await fetch("http://localhost:5000/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          message.textContent = "❌ " + data.error;
+          message.className = "message error";
+        } else {
+          message.textContent = "✅ Registration successful!";
+          message.className = "message success";
+          form.reset();
+          loadRegistrations();
+        }
+      } catch (err) {
+        console.error(err);
+        message.textContent = "❌ Server error. Make sure backend is running.";
+        message.className = "message error";
+      }
+    });
+
+    // Load all registrations
+    async function loadRegistrations() {
+      registrationsList.innerHTML = "Loading...";
+      try {
+        const res = await fetch("http://localhost:5000/registrations");
+        const data = await res.json();
+        if (data.length === 0) {
+          registrationsList.innerHTML = "<p>No registrations yet.</p>";
+          return;
+        }
+        registrationsList.innerHTML = data
+          .map(reg => `
+            <div class="registration-card">
+              <strong>${reg.name}</strong><br/>
+              ${reg.email}<br/>
+              <small>Registered at: ${new Date(reg.timestamp).toLocaleString()}</small>
+            </div>
+          `)
+          .join("");
+      } catch (err) {
+        registrationsList.innerHTML = "<p>❌ Could not load registrations.</p>";
+      }
+    }
+
+    // Load registrations on page load
+    loadRegistrations();
+  </script>
+</body>
+</html>

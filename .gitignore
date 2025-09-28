@@ -1,0 +1,9 @@
+# Node modules (don’t upload dependencies)
+node_modules/
+
+# Local data file (your registrations)
+registrations.json
+
+# Logs
+npm-debug.log
+yarn-error.log
